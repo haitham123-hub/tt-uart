@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Your Name
+ * Copyright (c) 2026 Haitham Natsheh
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -16,12 +16,24 @@ module tt_um_example (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+  wire tx, tx_busy;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+  // UART transmitter
+  uart_tx #(.CLKS_PER_BIT(16)) tx_inst (
+      .clk      (clk),
+      .rst_n    (rst_n),
+      .tx_start (ui_in[1]),   // pin ui_in[1] triggers a send
+      .tx_data  (uio_in),     // byte to send comes in on uio pins
+      .tx       (tx),
+      .tx_busy  (tx_busy)
+  );
+
+  // Outputs: bit0 = tx line, bit1 = busy, rest unused
+  assign uo_out  = {6'b0, tx_busy, tx};
+  assign uio_out = 8'h00;
+  assign uio_oe  = 8'h00;     // all uio pins are inputs
+
+  // Unused inputs (clk and rst_n are now used, so they're removed)
+  wire _unused = &{ena, ui_in[7:2], ui_in[0], 1'b0};
 
 endmodule
